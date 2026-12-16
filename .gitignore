@@ -1,0 +1,13 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+**/build/
+/.gradle-home/
+/.konan/
+/.konan-data/
+/.home/
+/kotlin-js-store/
+*.log
+hs_err_pid*.log
+.DS_Store

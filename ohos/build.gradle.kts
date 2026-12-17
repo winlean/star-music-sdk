@@ -47,6 +47,12 @@ gradle.projectsEvaluated {
                         name.set("zxhhyj")
                     }
                 }
+                licenses {
+                    license {
+                        name.set("Apache License 2.0")
+                        url.set("https://www.apache.org/licenses/LICENSE-2.0")
+                    }
+                }
                 scm {
                     url.set("https://cnb.cool/zxhhyj.com/star-music-sdk")
                     connection.set("scm:git:https://cnb.cool/zxhhyj.com/star-music-sdk.git")

@@ -30,3 +30,7 @@ git push origin refs/tags/sdk-v0.1.2
 ```bash
 ./gradlew :sdk:star-music-protocol:jvmTest :sdk:star-music-sdk:jvmTest
 ```
+
+## 许可证
+
+本项目使用 Apache License 2.0，详见 [LICENSE](LICENSE)。

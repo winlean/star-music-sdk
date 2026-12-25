@@ -250,6 +250,50 @@ class StarMusicCloudSdkTest {
         assertEquals(before, transport.requests.size)
     }
 
+    @Test
+    fun plansSubscriptionAndHuaweiIapOrderLifecycle() = runTest {
+        val sdk = signedInSdk(
+            loggedIn { request ->
+                when (request.url) {
+                    "$root${StarMusicApiPaths.PLANS}" -> CloudHttpResponse(
+                        200,
+                        """{"plans":[{"code":"go","name":"Go","priceCents":500,"quotaBytes":5368709120,"trafficBytes":21474836480,"maxDevices":3,"allowStream":true,"maxBitrate":320000,"allowDownload":true,"durationDays":30,"huaweiProductId":"go_30d","huaweiProductType":"non_renewable"}]}""",
+                    )
+                    "$root${StarMusicApiPaths.SUBSCRIPTION}" -> CloudHttpResponse(
+                        200,
+                        """{"subscription":{"plan":"go","startedAt":100,"expiresAt":200,"source":"huawei_iap"}}""",
+                    )
+                    "$root${StarMusicApiPaths.ORDERS}" -> if (request.method == "POST") {
+                        CloudHttpResponse(
+                            201,
+                            """{"order":{"id":"ord_1","plan":"go","amountCents":500,"currency":"CNY","channel":"huawei_iap","status":"created","durationDays":30,"createdAt":100},"huaweiIap":{"productId":"go_30d","productType":"non_renewable","developerPayload":"ord_1"}}""",
+                        )
+                    } else {
+                        CloudHttpResponse(200, """{"orders":[]}""")
+                    }
+                    "$root${StarMusicApiPaths.orderVerifyHuaweiIap("ord_1")}" -> CloudHttpResponse(
+                        200,
+                        """{"order":{"id":"ord_1","plan":"go","amountCents":500,"currency":"CNY","channel":"huawei_iap","channelTxn":"hw_1","status":"paid","durationDays":30,"createdAt":100,"paidAt":110},"subscription":{"plan":"go","startedAt":110,"expiresAt":2592110,"source":"huawei_iap"},"purchaseToken":"tok_1","purchaseOrderId":"hw_1","productType":"non_renewable","acknowledged":true}""",
+                    )
+                    else -> error("Unexpected ${request.url}")
+                }
+            },
+        )
+
+        val plans = sdk.plans().plans
+        assertEquals("go_30d", plans.single().huaweiProductId)
+        assertEquals("go", sdk.subscription().subscription?.plan)
+
+        val created = sdk.createOrder("go", "huawei_iap")
+        assertEquals("ord_1", created.order.id)
+        assertEquals("ord_1", created.huaweiIap?.developerPayload)
+
+        val verified = sdk.verifyHuaweiIap("ord_1", """{"jwsPurchaseOrder":"jws"}""")
+        assertEquals("paid", verified.order.status)
+        assertEquals("tok_1", verified.purchaseToken)
+        assertTrue(verified.acknowledged)
+    }
+
     private companion object {
         val json = Json { ignoreUnknownKeys = true }
     }

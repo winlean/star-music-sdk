@@ -1,8 +1,16 @@
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
 
-// 发布版本：-PreleaseVersion 优先；本地回退 0.0.0。
-val sdkVersion = providers.gradleProperty("releaseVersion").orNull ?: "0.0.0"
+// 发布版本：-PreleaseVersion 优先；其次 v* / sdk-v* tag；本地回退 0.0.0。
+val sdkVersion = providers.gradleProperty("releaseVersion").orNull
+    ?: providers.environmentVariable("GITHUB_REF_NAME").orNull
+        ?.takeIf {
+            providers.environmentVariable("GITHUB_REF_TYPE").orNull == "tag" &&
+                (it.startsWith("sdk-v") || it.startsWith("v"))
+        }
+        ?.let { if (it.startsWith("sdk-v")) it.removePrefix("sdk-v") else it.removePrefix("v") }
+    ?: "0.0.0"
+val stagingRepository = providers.gradleProperty("stagingRepository").orNull?.let { rootProject.file(it) }
 val publishRepoUrl = providers.gradleProperty("publishRepoUrl").orNull
     ?: "https://maven.cnb.cool/zxhhyj.com/maven/-/packages/"
 val publishPassword = providers.gradleProperty("publishPassword").orNull
@@ -40,7 +48,7 @@ gradle.projectsEvaluated {
                         else -> "Star Music OpenHarmony module."
                     }
                 )
-                url.set("https://cnb.cool/zxhhyj.com/star-music-sdk")
+                url.set("https://github.com/winlean/star-music-sdk")
                 developers {
                     developer {
                         id.set("zxhhyj")
@@ -54,13 +62,19 @@ gradle.projectsEvaluated {
                     }
                 }
                 scm {
-                    url.set("https://cnb.cool/zxhhyj.com/star-music-sdk")
-                    connection.set("scm:git:https://cnb.cool/zxhhyj.com/star-music-sdk.git")
-                    developerConnection.set("scm:git:https://cnb.cool/zxhhyj.com/star-music-sdk.git")
+                    url.set("https://github.com/winlean/star-music-sdk")
+                    connection.set("scm:git:https://github.com/winlean/star-music-sdk.git")
+                    developerConnection.set("scm:git:ssh://git@github.com/winlean/star-music-sdk.git")
                 }
             }
         }
         publishing.repositories {
+            if (stagingRepository != null) {
+                maven {
+                    name = "staging"
+                    url = stagingRepository.toURI()
+                }
+            }
             maven {
                 name = "cnb"
                 url = uri(publishRepoUrl)
@@ -82,4 +96,15 @@ tasks.register("publishSdkOhosToCnb") {
         ":sdk:star-music-protocol:publishAllPublicationsToCnbRepository",
         ":sdk:star-music-sdk:publishAllPublicationsToCnbRepository",
     )
+}
+
+if (stagingRepository != null) {
+    tasks.register("stageOhos") {
+        group = "publishing"
+        description = "Stages Star Music SDK OpenHarmony artifacts to -PstagingRepository."
+        dependsOn(
+            ":sdk:star-music-protocol:publishAllPublicationsToStagingRepository",
+            ":sdk:star-music-sdk:publishAllPublicationsToStagingRepository",
+        )
+    }
 }

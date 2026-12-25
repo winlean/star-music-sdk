@@ -25,7 +25,14 @@ object StarMusicApiPaths {
     const val USAGE = "/api/v1/me/usage"
     const val PLANS = "/api/v1/plans"
     const val SUBSCRIPTION = "/api/v1/subscription"
+    const val SUBSCRIPTION_RESTORE_HUAWEI_IAP = "/api/v1/subscription/restore/huawei-iap"
+    const val ORDERS = "/api/v1/orders"
+    const val HUAWEI_IAP_WEBHOOK = "/api/v1/webhooks/huawei-iap"
     const val ANNOUNCEMENTS = "/api/v1/announcements"
+
+    fun order(id: String): String = "$ORDERS/${encodePathSegment(id)}"
+
+    fun orderVerifyHuaweiIap(id: String): String = "${order(id)}/verify/huawei-iap"
 
     fun track(id: String): String = "$TRACKS/${encodePathSegment(id)}"
 

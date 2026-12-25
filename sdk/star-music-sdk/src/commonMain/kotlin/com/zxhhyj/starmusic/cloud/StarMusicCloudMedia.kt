@@ -2,13 +2,23 @@ package com.zxhhyj.starmusic.cloud
 
 import com.zxhhyj.music.protocol.StarMusicApiPaths
 import com.zxhhyj.music.protocol.StarMusicMediaUrls
+import com.zxhhyj.music.protocol.music.CreateOrderRequest
+import com.zxhhyj.music.protocol.music.CreateOrderResponse
 import com.zxhhyj.music.protocol.music.LyricsDto
+import com.zxhhyj.music.protocol.music.OrderDto
+import com.zxhhyj.music.protocol.music.OrderListResponse
+import com.zxhhyj.music.protocol.music.PlanListResponse
 import com.zxhhyj.music.protocol.music.PlaybackResponse
 import com.zxhhyj.music.protocol.music.QuotaDto
+import com.zxhhyj.music.protocol.music.RestoreHuaweiIapRequest
+import com.zxhhyj.music.protocol.music.RestoreHuaweiIapResponse
 import com.zxhhyj.music.protocol.music.SearchResponse
+import com.zxhhyj.music.protocol.music.SubscriptionResponse
 import com.zxhhyj.music.protocol.music.TrackDto
 import com.zxhhyj.music.protocol.music.TrackListResponse
 import com.zxhhyj.music.protocol.music.UsageResponse
+import com.zxhhyj.music.protocol.music.VerifyHuaweiIapRequest
+import com.zxhhyj.music.protocol.music.VerifyHuaweiIapResponse
 import kotlinx.serialization.json.Json
 
 /**
@@ -80,6 +90,40 @@ internal class StarMusicCloudMedia(private val auth: StarMusicCloudAuth) {
 
     /** 歌词原文；服务端没有歌词时返回 null 而不是失败。 / Raw lyrics, null when the server has none. */
     suspend fun lyrics(trackId: String): String? = read<LyricsDto>("GET", StarMusicApiPaths.lyrics(trackId)).text
+
+    /** 在售套餐列表（公开接口，未登录时也可读取）。 / Active plans (public endpoint). */
+    suspend fun plans(): PlanListResponse =
+        if (auth.isLoggedIn) read("GET", StarMusicApiPaths.PLANS)
+        else decode(auth.publicGet(StarMusicApiPaths.PLANS))
+
+    /** 当前账号的订阅状态。 / Active subscription of the signed-in account. */
+    suspend fun subscription(): SubscriptionResponse = read("GET", StarMusicApiPaths.SUBSCRIPTION)
+
+    /** 创建会员订单。 / Create a membership order for the given plan and payment channel. */
+    suspend fun createOrder(plan: String, channel: String): CreateOrderResponse =
+        read("POST", StarMusicApiPaths.ORDERS, json.encodeToString(CreateOrderRequest(plan = plan, channel = channel)))
+
+    /** 当前账号的订单列表。 / Recent orders of the signed-in account. */
+    suspend fun orders(): OrderListResponse = read("GET", StarMusicApiPaths.ORDERS)
+
+    /** 查询单个订单状态。 / Query a single order by ID. */
+    suspend fun order(id: String): OrderDto = read("GET", StarMusicApiPaths.order(id))
+
+    /** 校验华为 IAP 购买凭证并完成会员发放。 / Verify Huawei IAP purchaseData and fulfill the order. */
+    suspend fun verifyHuaweiIap(orderId: String, purchaseData: String): VerifyHuaweiIapResponse =
+        read(
+            "POST",
+            StarMusicApiPaths.orderVerifyHuaweiIap(orderId),
+            json.encodeToString(VerifyHuaweiIapRequest(purchaseData = purchaseData)),
+        )
+
+    /** 恢复/补发华为 IAP 未完成或已购订阅订单。 / Restore unfinished or active Huawei IAP purchases. */
+    suspend fun restoreHuaweiIap(purchases: List<String>): RestoreHuaweiIapResponse =
+        read(
+            "POST",
+            StarMusicApiPaths.SUBSCRIPTION_RESTORE_HUAWEI_IAP,
+            json.encodeToString(RestoreHuaweiIapRequest(purchases = purchases)),
+        )
 
     suspend fun upload(
         sizeBytes: Long,

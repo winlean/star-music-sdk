@@ -220,6 +220,9 @@ public data class AdminPlanDto(
     val allowDownload: Boolean,
     val active: Boolean = true,
     val sortOrder: Int = 0,
+    val durationDays: Int = 30,
+    val huaweiProductId: String? = null,
+    val huaweiProductType: String = "non_renewable",
 )
 
 @Serializable
@@ -249,6 +252,9 @@ public data class AdminUpdatePlanRequest(
     val allowDownload: Boolean,
     val active: Boolean = true,
     val sortOrder: Int = 0,
+    val durationDays: Int = 30,
+    val huaweiProductId: String? = null,
+    val huaweiProductType: String = "non_renewable",
 )
 
 @Serializable
@@ -264,6 +270,9 @@ public data class AdminCreatePlanRequest(
     val allowDownload: Boolean,
     val active: Boolean = true,
     val sortOrder: Int = 0,
+    val durationDays: Int = 30,
+    val huaweiProductId: String? = null,
+    val huaweiProductType: String = "non_renewable",
 )
 
 // ---------------------------------------------------------------- 审计

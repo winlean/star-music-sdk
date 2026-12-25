@@ -1,11 +1,18 @@
 package com.zxhhyj.starmusic.cloud
 
+import com.zxhhyj.music.protocol.music.CreateOrderResponse
+import com.zxhhyj.music.protocol.music.OrderDto
+import com.zxhhyj.music.protocol.music.OrderListResponse
+import com.zxhhyj.music.protocol.music.PlanListResponse
 import com.zxhhyj.music.protocol.music.PlaybackResponse
 import com.zxhhyj.music.protocol.music.QuotaDto
+import com.zxhhyj.music.protocol.music.RestoreHuaweiIapResponse
 import com.zxhhyj.music.protocol.music.SearchResponse
+import com.zxhhyj.music.protocol.music.SubscriptionResponse
 import com.zxhhyj.music.protocol.music.TrackDto
 import com.zxhhyj.music.protocol.music.TrackListResponse
 import com.zxhhyj.music.protocol.music.UsageResponse
+import com.zxhhyj.music.protocol.music.VerifyHuaweiIapResponse
 
 /**
  * Star Music 云服务 SDK 的入口。
@@ -102,6 +109,29 @@ class StarMusicCloudSdk(
 
     /** 曲目歌词原文；没有歌词返回 null。 / Lyrics text, null when the track has none. */
     suspend fun lyrics(trackId: String): String? = media.lyrics(trackId)
+
+    /** 在售套餐列表。 / Active plans offered by the server. */
+    suspend fun plans(): PlanListResponse = media.plans()
+
+    /** 当前账号的订阅状态。 / Current subscription of the signed-in account. */
+    suspend fun subscription(): SubscriptionResponse = media.subscription()
+
+    /** 创建会员订单。 / Create a membership order for the given plan and channel. */
+    suspend fun createOrder(plan: String, channel: String): CreateOrderResponse = media.createOrder(plan, channel)
+
+    /** 当前账号的订单列表。 / Recent orders of the signed-in account. */
+    suspend fun orders(): OrderListResponse = media.orders()
+
+    /** 查询单个订单状态。 / Query a single order by ID. */
+    suspend fun order(id: String): OrderDto = media.order(id)
+
+    /** 校验华为 IAP 凭证并完成订单履约。 / Verify Huawei IAP purchaseData and fulfill the order. */
+    suspend fun verifyHuaweiIap(orderId: String, purchaseData: String): VerifyHuaweiIapResponse =
+        media.verifyHuaweiIap(orderId, purchaseData)
+
+    /** 恢复/补发华为 IAP 购买。 / Restore unfinished or active Huawei IAP purchases. */
+    suspend fun restoreHuaweiIap(purchases: List<String>): RestoreHuaweiIapResponse =
+        media.restoreHuaweiIap(purchases)
 
     /**
      * 上传：由宿主决定怎么把字节发到 [send] 给出的地址，SDK 负责取票据、校验账号并解析结果。

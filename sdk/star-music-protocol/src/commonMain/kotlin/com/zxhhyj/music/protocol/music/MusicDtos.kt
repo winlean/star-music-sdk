@@ -98,3 +98,126 @@ data class LyricsUpdateRequest(val text: String?)
 
 @Serializable
 data class SearchResponse(val tracks: List<TrackDto>)
+
+object PaymentChannels {
+    const val HUAWEI_IAP = "huawei_iap"
+    const val WECHAT = "wechat"
+    const val ALIPAY = "alipay"
+    const val APPLE = "apple"
+    const val MANUAL = "manual"
+}
+
+object HuaweiIapProductTypes {
+    const val CONSUMABLE = "consumable"
+    const val NON_RENEWABLE = "non_renewable"
+    const val AUTO_RENEWABLE = "auto_renewable"
+}
+
+object OrderStatuses {
+    const val CREATED = "created"
+    const val PAID = "paid"
+    const val REFUNDED = "refunded"
+    const val CLOSED = "closed"
+}
+
+@Serializable
+data class PlanDto(
+    val code: String,
+    val name: String,
+    val priceCents: Int,
+    val quotaBytes: Long,
+    val trafficBytes: Long,
+    val maxDevices: Int,
+    val allowStream: Boolean,
+    val maxBitrate: Int,
+    val allowDownload: Boolean,
+    val durationDays: Int = 30,
+    val huaweiProductId: String? = null,
+    val huaweiProductType: String = HuaweiIapProductTypes.NON_RENEWABLE,
+)
+
+@Serializable
+data class PlanListResponse(val plans: List<PlanDto>)
+
+@Serializable
+data class SubscriptionDto(
+    val plan: String,
+    val startedAt: Long,
+    val expiresAt: Long,
+    val source: String,
+    val quotaBytes: Long = 0L,
+    val trafficBytes: Long = 0L,
+    val maxDevices: Int = 1,
+    val maxBitrate: Int = 0,
+)
+
+@Serializable
+data class SubscriptionResponse(val subscription: SubscriptionDto?)
+
+@Serializable
+data class CreateOrderRequest(
+    val plan: String,
+    val channel: String,
+)
+
+@Serializable
+data class HuaweiIapOrderParamsDto(
+    val productId: String,
+    val productType: String,
+    val developerPayload: String,
+)
+
+@Serializable
+data class ExternalPayParamsDto(
+    val prepayId: String? = null,
+    val orderString: String? = null,
+    val codeUrl: String? = null,
+    val h5Url: String? = null,
+    val rawPayload: String? = null,
+)
+
+@Serializable
+data class OrderDto(
+    val id: String,
+    val plan: String,
+    val amountCents: Int,
+    val currency: String = "CNY",
+    val channel: String,
+    val channelTxn: String? = null,
+    val status: String,
+    val durationDays: Int = 30,
+    val createdAt: Long,
+    val paidAt: Long? = null,
+)
+
+@Serializable
+data class CreateOrderResponse(
+    val order: OrderDto,
+    val huaweiIap: HuaweiIapOrderParamsDto? = null,
+    val externalPay: ExternalPayParamsDto? = null,
+)
+
+@Serializable
+data class OrderListResponse(val orders: List<OrderDto>)
+
+@Serializable
+data class VerifyHuaweiIapRequest(val purchaseData: String)
+
+@Serializable
+data class VerifyHuaweiIapResponse(
+    val order: OrderDto,
+    val subscription: SubscriptionDto? = null,
+    val purchaseToken: String,
+    val purchaseOrderId: String,
+    val productType: String,
+    val acknowledged: Boolean = false,
+)
+
+@Serializable
+data class RestoreHuaweiIapRequest(val purchases: List<String>)
+
+@Serializable
+data class RestoreHuaweiIapResponse(
+    val restoredOrders: List<OrderDto>,
+    val subscription: SubscriptionDto? = null,
+)

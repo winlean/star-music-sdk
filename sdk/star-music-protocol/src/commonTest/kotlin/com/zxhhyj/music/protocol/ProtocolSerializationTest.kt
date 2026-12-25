@@ -114,4 +114,38 @@ class ProtocolSerializationTest {
         assertEquals("/api/v1/tracks/t1/lyrics", StarMusicApiPaths.lyrics("t1"))
         assertEquals("/api/v1/plays", StarMusicApiPaths.PLAYS)
     }
+
+    @Test
+    fun membershipAndOrderPathsAndDtosRoundTrip() {
+        assertEquals("/api/v1/plans", StarMusicApiPaths.PLANS)
+        assertEquals("/api/v1/subscription", StarMusicApiPaths.SUBSCRIPTION)
+        assertEquals("/api/v1/subscription/restore/huawei-iap", StarMusicApiPaths.SUBSCRIPTION_RESTORE_HUAWEI_IAP)
+        assertEquals("/api/v1/orders", StarMusicApiPaths.ORDERS)
+        assertEquals("/api/v1/orders/ord%2F1", StarMusicApiPaths.order("ord/1"))
+        assertEquals("/api/v1/orders/ord_1/verify/huawei-iap", StarMusicApiPaths.orderVerifyHuaweiIap("ord_1"))
+
+        val create = com.zxhhyj.music.protocol.music.CreateOrderRequest(
+            plan = "go",
+            channel = com.zxhhyj.music.protocol.music.PaymentChannels.HUAWEI_IAP,
+        )
+        assertEquals(
+            """{"plan":"go","channel":"huawei_iap"}""",
+            json.encodeToString(create),
+        )
+        val plan = com.zxhhyj.music.protocol.music.PlanDto(
+            code = "go",
+            name = "Go",
+            priceCents = 500,
+            quotaBytes = 5368709120L,
+            trafficBytes = 21474836480L,
+            maxDevices = 3,
+            allowStream = true,
+            maxBitrate = 320000,
+            allowDownload = true,
+            durationDays = 30,
+            huaweiProductId = "star_music_go_30d",
+            huaweiProductType = com.zxhhyj.music.protocol.music.HuaweiIapProductTypes.NON_RENEWABLE,
+        )
+        assertEquals(plan, json.decodeFromString(json.encodeToString(plan)))
+    }
 }

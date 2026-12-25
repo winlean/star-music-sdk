@@ -14,15 +14,15 @@ com.zxhhyj:star-music-protocol-ohos
 com.zxhhyj:star-music-sdk-ohos
 ```
 
-标准变体由根构建发布；OpenHarmony 变体由 `ohos/` 构建发布。发布仓库为 CNB Maven。
+标准变体由根构建发布；OpenHarmony 变体由 `ohos/` 构建发布。制品统一合入 [winlean/maven-repo](https://winlean.github.io/maven-repo)。
 
 ## 发布
 
-使用 `sdk-vX.Y.Z` 标签触发发布流水线：
+推送到 `main` 会更新 `0.1.0-SNAPSHOT`；使用 `vX.Y.Z` 或 `sdk-vX.Y.Z` 标签触发正式版发布流水线：
 
 ```bash
-git tag sdk-v0.1.2
-git push origin refs/tags/sdk-v0.1.2
+git tag v0.1.2
+git push origin refs/tags/v0.1.2
 ```
 
 ## 本地验证

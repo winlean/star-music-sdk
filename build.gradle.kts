@@ -8,12 +8,20 @@ plugins {
     alias(libs.plugins.kotlinSerialization) apply false
 }
 
-// 发布版本：优先 -PreleaseVersion，其次 sdk-v* tag，本地回退 0.0.0。
+// 发布版本：优先 -PreleaseVersion，其次 v* / sdk-v* tag，本地回退 0.0.0。
 val sdkVersion = providers.gradleProperty("releaseVersion").orNull
+    ?: providers.environmentVariable("GITHUB_REF_NAME").orNull
+        ?.takeIf {
+            providers.environmentVariable("GITHUB_REF_TYPE").orNull == "tag" &&
+                (it.startsWith("sdk-v") || it.startsWith("v"))
+        }
+        ?.let { if (it.startsWith("sdk-v")) it.removePrefix("sdk-v") else it.removePrefix("v") }
     ?: providers.environmentVariable("CNB_BRANCH").orNull
         ?.takeIf { providers.environmentVariable("CNB_IS_TAG").orNull == "true" && it.startsWith("sdk-v") }
         ?.removePrefix("sdk-v")
     ?: "0.0.0"
+
+val stagingRepository = providers.gradleProperty("stagingRepository").orNull?.let { rootProject.file(it) }
 
 val sdkModulePaths = setOf(":sdk:star-music-protocol", ":sdk:star-music-sdk")
 gradle.projectsEvaluated {
@@ -33,7 +41,7 @@ gradle.projectsEvaluated {
                         else -> "Star Music SDK module."
                     }
                 )
-                url.set("https://cnb.cool/zxhhyj.com/star-music-sdk")
+                url.set("https://github.com/winlean/star-music-sdk")
                 developers {
                     developer {
                         id.set("zxhhyj")
@@ -47,13 +55,19 @@ gradle.projectsEvaluated {
                     }
                 }
                 scm {
-                    url.set("https://cnb.cool/zxhhyj.com/star-music-sdk")
-                    connection.set("scm:git:https://cnb.cool/zxhhyj.com/star-music-sdk.git")
-                    developerConnection.set("scm:git:https://cnb.cool/zxhhyj.com/star-music-sdk.git")
+                    url.set("https://github.com/winlean/star-music-sdk")
+                    connection.set("scm:git:https://github.com/winlean/star-music-sdk.git")
+                    developerConnection.set("scm:git:ssh://git@github.com/winlean/star-music-sdk.git")
                 }
             }
         }
         publishing.repositories {
+            if (stagingRepository != null) {
+                maven {
+                    name = "staging"
+                    url = stagingRepository.toURI()
+                }
+            }
             maven {
                 name = "cnb"
                 url = uri(
@@ -80,4 +94,15 @@ tasks.register("publishSdkToCnb") {
         ":sdk:star-music-protocol:publishAllPublicationsToCnbRepository",
         ":sdk:star-music-sdk:publishAllPublicationsToCnbRepository",
     )
+}
+
+if (stagingRepository != null) {
+    tasks.register("stageReleaseArtifacts") {
+        group = "publishing"
+        description = "Stages Star Music protocol and client SDK publications to -PstagingRepository."
+        dependsOn(
+            ":sdk:star-music-protocol:publishAllPublicationsToStagingRepository",
+            ":sdk:star-music-sdk:publishAllPublicationsToStagingRepository",
+        )
+    }
 }

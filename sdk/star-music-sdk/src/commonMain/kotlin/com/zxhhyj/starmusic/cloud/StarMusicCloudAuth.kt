@@ -444,6 +444,12 @@ internal class StarMusicCloudAuth(
         return transport.request("POST", server + path, jsonHeaders, json.encodeToString(body))
     }
 
+    /** 公开 GET 请求（如拉取在售套餐），不要求当前已登录。 / Public GET request that does not require a session. */
+    suspend fun publicGet(path: String): CloudHttpResponse {
+        val server = serverRoot() ?: throw CloudHttpException(400, "Invalid server URL")
+        return transport.request("GET", server + path, emptyMap(), null)
+    }
+
     private suspend fun saveSession(value: StoredSession) = withContext(NonCancellable) {
         if (storage.entryState(KEY_SESSION) == CredentialAvailability.Unavailable) {
             throw CredentialUnavailableException()

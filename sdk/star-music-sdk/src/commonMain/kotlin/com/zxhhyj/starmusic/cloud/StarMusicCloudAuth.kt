@@ -165,24 +165,33 @@ internal class StarMusicCloudAuth(
         } catch (_: CredentialUnavailableException) {
             lastError = CloudAuthError(CloudAuthErrorCode.CREDENTIAL_UNAVAILABLE)
             return@withLock
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             lastError = CloudAuthError(CloudAuthErrorCode.LOGOUT_FAILED)
             return@withLock
         }
         if (current != null && current.server == serverRoot()) {
-            withContext(NonCancellable) {
-                try {
-                    val response = post(
-                        current.server,
-                        StarMusicApiPaths.AUTH_LOGOUT,
-                        StarMusicLogoutRequest(current.refreshToken),
-                    )
-                    if (response.status !in 200..299 && response.status != 401) failHttp(response)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    lastError = CloudAuthError(CloudAuthErrorCode.LOGOUT_FAILED)
-                }
+            notifyLogout(current)
+        }
+    }
+
+    // 退出登录通知必须在调用方取消后仍尽力完成，因此在非清理路径有意使用 NonCancellable。
+    // Logout notification must best-effort finish after caller cancellation, so NonCancellable is intentional outside cleanup.
+    @Suppress("level:nonCancellableCleanup")
+    private suspend fun notifyLogout(current: StoredSession) {
+        withContext(NonCancellable) {
+            try {
+                val response = post(
+                    current.server,
+                    StarMusicApiPaths.AUTH_LOGOUT,
+                    StarMusicLogoutRequest(current.refreshToken),
+                )
+                if (response.status !in 200..299 && response.status != 401) failHttp(response)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                lastError = CloudAuthError(CloudAuthErrorCode.LOGOUT_FAILED)
             }
         }
     }
@@ -326,6 +335,9 @@ internal class StarMusicCloudAuth(
         requireCredentialAvailable(KEY_DEVICE)
     }
 
+    // 设备凭据写入必须原子完成，不能因调用方取消留下半写状态，这是有意的非清理路径 NonCancellable。
+    // Device credential persistence must finish atomically even if the caller is cancelled; NonCancellable is intentional outside cleanup.
+    @Suppress("level:nonCancellableCleanup")
     private suspend fun deviceId(): String {
         when (storage.entryState(KEY_DEVICE)) {
             CredentialAvailability.Unavailable ->
@@ -340,10 +352,15 @@ internal class StarMusicCloudAuth(
             try {
                 storage.putString(KEY_DEVICE, id)
                 storage.flushVerified()
+            } catch (e: CancellationException) {
+                throw e
             } catch (error: Exception) {
-                runCatching {
+                try {
                     storage.remove(KEY_DEVICE)
                     storage.flushVerified()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
                 }
                 throw CredentialStorageException(error)
             }
@@ -415,6 +432,8 @@ internal class StarMusicCloudAuth(
         } catch (_: CredentialStorageException) {
             lastError = CloudAuthError(CloudAuthErrorCode.STORAGE_FAILED)
             null
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             // 轮换后的令牌没有可靠落盘时不能冒充成功，保留旧会话等待下次刷新。
             lastError = CloudAuthError(CloudAuthErrorCode.STORAGE_FAILED)
@@ -451,6 +470,9 @@ internal class StarMusicCloudAuth(
         return transport.request("GET", server + path, emptyMap(), null)
     }
 
+    // 会话落盘必须原子完成，不能因调用方取消留下半写状态，这是有意的非清理路径 NonCancellable。
+    // Session persistence must finish atomically even if the caller is cancelled; NonCancellable is intentional outside cleanup.
+    @Suppress("level:nonCancellableCleanup")
     private suspend fun saveSession(value: StoredSession) = withContext(NonCancellable) {
         if (storage.entryState(KEY_SESSION) == CredentialAvailability.Unavailable) {
             throw CredentialUnavailableException()
@@ -460,15 +482,20 @@ internal class StarMusicCloudAuth(
         try {
             storage.putString(KEY_SESSION, json.encodeToString(value))
             storage.flushVerified()
+        } catch (e: CancellationException) {
+            throw e
         } catch (error: Exception) {
             // 恢复旧值，失败只报告为整体失败，不能让内存与持久化状态分叉。
-            runCatching {
+            try {
                 if (previousRaw != null) {
                     storage.putString(KEY_SESSION, previousRaw)
                 } else {
                     storage.remove(KEY_SESSION)
                 }
                 storage.flushVerified()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
             }
             throw CredentialStorageException(error)
         }
@@ -476,6 +503,9 @@ internal class StarMusicCloudAuth(
         onSessionChanged()
     }
 
+    // 清理会话落盘必须原子完成，不能因调用方取消留下半写状态，这是有意的非清理路径 NonCancellable。
+    // Session clearing must finish atomically even if the caller is cancelled; NonCancellable is intentional outside cleanup.
+    @Suppress("level:nonCancellableCleanup")
     private suspend fun clearSessionLocked() = withContext(NonCancellable) {
         if (storage.entryState(KEY_SESSION) == CredentialAvailability.Unavailable) {
             throw CredentialUnavailableException()
@@ -485,10 +515,15 @@ internal class StarMusicCloudAuth(
         try {
             storage.remove(KEY_SESSION)
             storage.flushVerified()
+        } catch (e: CancellationException) {
+            throw e
         } catch (error: Exception) {
-            runCatching {
+            try {
                 if (previousRaw != null) storage.putString(KEY_SESSION, previousRaw)
                 storage.flushVerified()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
             }
             throw CredentialStorageException(error)
         }

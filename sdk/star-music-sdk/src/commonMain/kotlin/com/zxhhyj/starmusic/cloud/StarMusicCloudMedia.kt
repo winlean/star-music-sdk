@@ -129,6 +129,7 @@ internal class StarMusicCloudMedia(private val auth: StarMusicCloudAuth) {
         sizeBytes: Long,
         send: suspend (url: String, authorization: String) -> CloudHttpResponse,
     ): TrackDto {
+        require(sizeBytes > 0)
         val server = auth.sessionServerUrl ?: throw CloudHttpException(401)
         val generation = auth.generation
         return decode(auth.uploadRequest(server, generation, sizeBytes, send))

@@ -21,6 +21,7 @@ cpf-inner  = https://maven.eazytec-cloud.com/nexus/repository/maven-inner/
 
 # ---- 静态 Maven（winlean/maven-repo） ----
 winlean-maven = https://winlean.github.io/maven-repo
+winlean-level = https://winlean.github.io/level
 
 # ---- 官方源（当前网络不可达，先留注释；启用后把 key 加进 settings 的列表） ----
 google-maven-central = https://maven-central.storage-download.googleapis.com/maven2

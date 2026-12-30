@@ -9,7 +9,7 @@ pluginManagement {
             .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
         val useChinaMirrors = providers.environmentVariable("GITHUB_ACTIONS").orNull != "true"
         if (useChinaMirrors) {
-            listOf("aliyun-plugins", "aliyun-public", "aliyun-google", "google", "jetbrains-cache")
+            listOf("aliyun-plugins", "aliyun-public", "aliyun-google", "google", "jetbrains-cache", "winlean-level")
                 .forEach { maven(repoCatalog.getValue(it)) }
         } else {
             google {
@@ -19,7 +19,7 @@ pluginManagement {
                     includeGroupAndSubgroups("com.google")
                 }
             }
-            listOf("google-maven-central", "jetbrains-cache")
+            listOf("google-maven-central", "jetbrains-cache", "winlean-level")
                 .forEach { maven(repoCatalog.getValue(it)) }
             mavenCentral()
             gradlePluginPortal()
@@ -42,7 +42,7 @@ dependencyResolutionManagement {
             .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
         val useChinaMirrors = providers.environmentVariable("GITHUB_ACTIONS").orNull != "true"
         if (useChinaMirrors) {
-            listOf("winlean-maven", "maven-central", "zxhhyj", "jetbrains-cache", "google")
+            listOf("winlean-maven", "winlean-level", "maven-central", "zxhhyj", "jetbrains-cache", "google")
                 .forEach { maven(repoCatalog.getValue(it)) }
         } else {
             google {
@@ -52,13 +52,15 @@ dependencyResolutionManagement {
                     includeGroupAndSubgroups("com.google")
                 }
             }
-            listOf("google-maven-central", "maven-central", "winlean-maven", "jetbrains-cache", "zxhhyj")
+            listOf("google-maven-central", "maven-central", "winlean-maven", "winlean-level", "jetbrains-cache", "zxhhyj")
                 .forEach { maven(repoCatalog.getValue(it)) }
         }
     }
 }
 
 rootProject.name = "star-music-sdk"
+
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":sdk:star-music-protocol")
 include(":sdk:star-music-sdk")

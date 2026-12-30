@@ -1,3 +1,4 @@
+import com.zxhhyj.level.gradle.LevelExtension
 // Star Music SDK — 协议与客户端 SDK 根构建脚本
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
@@ -6,6 +7,32 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform) apply false
     alias(libs.plugins.androidKotlinMultiplatformLibrary) apply false
     alias(libs.plugins.kotlinSerialization) apply false
+    alias(libs.plugins.level) apply false
+}
+
+subprojects {
+    plugins.withId("org.jetbrains.kotlin.multiplatform") {
+        apply(plugin = "com.zxhhyj.level")
+        dependencies {
+            add("levelImplementation", libs.level.rule.noSwallowCancellation)
+            add("levelImplementation", libs.level.rule.noGlobalScope)
+            add("levelImplementation", libs.level.rule.nonCancellableCleanup)
+            add("levelImplementation", libs.level.rule.noCatchThrowable)
+            add("levelImplementation", libs.level.rule.noDivByZero)
+            add("levelImplementation", libs.level.rule.requireAndCheck)
+        }
+
+        extensions.configure<LevelExtension>("level") {
+            rules {
+                enable("com.zxhhyj.level.rules.coroutines.NoSwallowCancellationRule.noSwallowCancellation")
+                enable("com.zxhhyj.level.rules.coroutines.NoGlobalScopeRule.noGlobalScope")
+                enable("com.zxhhyj.level.rules.coroutines.NonCancellableCleanupRule.nonCancellableCleanup")
+                enable("com.zxhhyj.level.rules.safety.NoCatchThrowableRule.noCatchThrowable")
+                enable("com.zxhhyj.level.rules.safety.NoDivByZeroRule.noDivByZero")
+                enable("com.zxhhyj.level.rules.safety.RequireAndCheckRule.requireAndCheck")
+            }
+        }
+    }
 }
 
 // 发布版本：优先 -PreleaseVersion，其次 v* / sdk-v* tag，本地回退 0.0.0。

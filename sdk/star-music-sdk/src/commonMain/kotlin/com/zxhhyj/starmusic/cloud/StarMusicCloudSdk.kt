@@ -140,7 +140,10 @@ class StarMusicCloudSdk(
     suspend fun upload(
         sizeBytes: Long,
         send: suspend (url: String, authorization: String) -> CloudHttpResponse,
-    ): TrackDto = media.upload(sizeBytes, send)
+    ): TrackDto {
+        require(sizeBytes > 0)
+        return media.upload(sizeBytes, send)
+    }
 
     /**
      * 取上传凭证后的原始响应，供自管进度的调用方使用。
@@ -156,5 +159,8 @@ class StarMusicCloudSdk(
         expectedGeneration: Long,
         sizeBytes: Long,
         send: suspend (url: String, authorization: String) -> CloudHttpResponse,
-    ): CloudHttpResponse = auth.uploadRequest(expectedServer, expectedGeneration, sizeBytes, send)
+    ): CloudHttpResponse {
+        require(sizeBytes > 0)
+        return auth.uploadRequest(expectedServer, expectedGeneration, sizeBytes, send)
+    }
 }

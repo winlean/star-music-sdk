@@ -11,10 +11,6 @@ val sdkVersion = providers.gradleProperty("releaseVersion").orNull
         ?.let { if (it.startsWith("sdk-v")) it.removePrefix("sdk-v") else it.removePrefix("v") }
     ?: "0.0.0"
 val stagingRepository = providers.gradleProperty("stagingRepository").orNull?.let { rootProject.file(it) }
-val publishRepoUrl = providers.gradleProperty("publishRepoUrl").orNull
-    ?: "https://maven.cnb.cool/zxhhyj.com/maven/-/packages/"
-val publishPassword = providers.gradleProperty("publishPassword").orNull
-    ?: providers.environmentVariable("CNB_TOKEN").orNull
 val sdkModules = mapOf(
     ":sdk:star-music-protocol" to "star-music-protocol",
     ":sdk:star-music-sdk" to "star-music-sdk",
@@ -68,34 +64,13 @@ gradle.projectsEvaluated {
                 }
             }
         }
-        publishing.repositories {
-            if (stagingRepository != null) {
-                maven {
-                    name = "staging"
-                    url = stagingRepository.toURI()
-                }
-            }
-            maven {
-                name = "cnb"
-                url = uri(publishRepoUrl)
-                if (publishPassword != null && publishRepoUrl.startsWith("http")) {
-                    credentials {
-                        username = "cnb"
-                        password = publishPassword
-                    }
-                }
+        if (stagingRepository != null) {
+            publishing.repositories.maven {
+                name = "staging"
+                url = stagingRepository.toURI()
             }
         }
     }
-}
-
-tasks.register("publishSdkOhosToCnb") {
-    group = "publishing"
-    description = "Publishes Star Music SDK OpenHarmony artifacts to CNB Maven."
-    dependsOn(
-        ":sdk:star-music-protocol:publishAllPublicationsToCnbRepository",
-        ":sdk:star-music-sdk:publishAllPublicationsToCnbRepository",
-    )
 }
 
 if (stagingRepository != null) {

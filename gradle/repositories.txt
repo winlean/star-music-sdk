@@ -12,9 +12,6 @@ google          = https://dl.google.com/dl/android/maven2
 jetbrains-cache = https://cache-redirector.jetbrains.com
 compose-dev     = https://maven.pkg.jetbrains.space/public/p/compose/dev
 
-# ---- CNB 制品库（storm / star-ui 等 com.zxhhyj 制品的新家；读取免认证） ----
-cnb-maven = https://maven.cnb.cool/zxhhyj.com/maven/-/packages/
-
 # ---- 自建（Reposilite；读取免认证，发布用 publish token） ----
 zxhhyj = https://maven.zxhhyj.com/releases
 

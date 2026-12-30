@@ -231,7 +231,8 @@ internal class StarMusicCloudAuth(
         if (grantResponse.status == 401) return CloudHttpResponse(401, grantResponse.body)
         currentCoroutineContext().ensureActive()
         if (currentSession() == null) throw CancellationException("Account changed")
-        if (grantResponse.status in listOf(404, 501, 503)) {
+        // A busy grant service must not shift the file body onto the control origin.
+        if (grantResponse.status in listOf(404, 501)) {
             return legacyUploadRequest(::currentSession, send)
         }
         if (grantResponse.status !in 200..299) return grantResponse

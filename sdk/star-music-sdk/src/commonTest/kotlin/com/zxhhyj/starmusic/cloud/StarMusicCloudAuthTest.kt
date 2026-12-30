@@ -756,7 +756,7 @@ class StarMusicCloudAuthTest {
     }
 
     @Test
-    fun onlyUnavailableGrantEndpointFallsBackToLegacySameOriginUpload() = runTest {
+    fun onlyUnsupportedGrantEndpointFallsBackToLegacySameOriginUpload() = runTest {
         var grantStatus = 404
         val transport = FakeTransport { request ->
             when (request.url) {
@@ -768,7 +768,7 @@ class StarMusicCloudAuthTest {
         val client = StarMusicCloudSdk(transport, MemoryStore(), { ROOT })
         assertTrue(client.login("alice@example.test", PASSWORD))
         val generation = client.generation
-        for (status in listOf(404, 501, 503)) {
+        for (status in listOf(404, 501)) {
             grantStatus = status
             var calls = 0
             val upload = client.uploadRequest(ROOT, generation, SIZE) { url, authorization ->
@@ -780,7 +780,7 @@ class StarMusicCloudAuthTest {
             assertEquals(201, upload.status)
             assertEquals(1, calls)
         }
-        for (status in listOf(400, 402, 403, 409, 413, 429, 500, 502, 507)) {
+        for (status in listOf(400, 402, 403, 409, 413, 429, 500, 502, 503, 507)) {
             grantStatus = status
             assertEquals(status, client.uploadRequest(ROOT, generation, SIZE) { _, _ ->
                 error("Unexpected raw upload")

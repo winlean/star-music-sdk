@@ -44,7 +44,7 @@ dependencyResolutionManagement {
             .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
         val useChinaMirrors = providers.environmentVariable("GITHUB_ACTIONS").orNull != "true"
         val keys = if (useChinaMirrors) {
-            listOf("cpf-public", "cpf-inner", "cnb-maven", "maven-central", "zxhhyj", "jetbrains-cache", "google")
+            listOf("cpf-public", "cpf-inner", "winlean-maven", "maven-central", "zxhhyj", "jetbrains-cache", "google")
         } else {
             listOf("cpf-public", "cpf-inner", "google-maven-central", "maven-central", "winlean-maven", "jetbrains-cache", "google", "zxhhyj")
         }

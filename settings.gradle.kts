@@ -42,7 +42,7 @@ dependencyResolutionManagement {
             .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
         val useChinaMirrors = providers.environmentVariable("GITHUB_ACTIONS").orNull != "true"
         if (useChinaMirrors) {
-            listOf("cnb-maven", "maven-central", "zxhhyj", "jetbrains-cache", "google")
+            listOf("winlean-maven", "maven-central", "zxhhyj", "jetbrains-cache", "google")
                 .forEach { maven(repoCatalog.getValue(it)) }
         } else {
             google {

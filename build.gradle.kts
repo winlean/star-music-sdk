@@ -16,9 +16,6 @@ val sdkVersion = providers.gradleProperty("releaseVersion").orNull
                 (it.startsWith("sdk-v") || it.startsWith("v"))
         }
         ?.let { if (it.startsWith("sdk-v")) it.removePrefix("sdk-v") else it.removePrefix("v") }
-    ?: providers.environmentVariable("CNB_BRANCH").orNull
-        ?.takeIf { providers.environmentVariable("CNB_IS_TAG").orNull == "true" && it.startsWith("sdk-v") }
-        ?.removePrefix("sdk-v")
     ?: "0.0.0"
 
 val stagingRepository = providers.gradleProperty("stagingRepository").orNull?.let { rootProject.file(it) }
@@ -61,39 +58,13 @@ gradle.projectsEvaluated {
                 }
             }
         }
-        publishing.repositories {
-            if (stagingRepository != null) {
-                maven {
-                    name = "staging"
-                    url = stagingRepository.toURI()
-                }
-            }
-            maven {
-                name = "cnb"
-                url = uri(
-                    providers.gradleProperty("publishRepoUrl").orNull
-                        ?: "https://maven.cnb.cool/zxhhyj.com/maven/-/packages/"
-                )
-                val secret = providers.gradleProperty("publishPassword").orNull
-                    ?: providers.environmentVariable("CNB_TOKEN").orNull
-                if (secret != null) {
-                    credentials {
-                        username = providers.gradleProperty("publishUsername").orNull ?: "cnb"
-                        password = secret
-                    }
-                }
+        if (stagingRepository != null) {
+            publishing.repositories.maven {
+                name = "staging"
+                url = stagingRepository.toURI()
             }
         }
     }
-}
-
-tasks.register("publishSdkToCnb") {
-    group = "publishing"
-    description = "Publishes the Star Music protocol and client SDK to CNB Maven."
-    dependsOn(
-        ":sdk:star-music-protocol:publishAllPublicationsToCnbRepository",
-        ":sdk:star-music-sdk:publishAllPublicationsToCnbRepository",
-    )
 }
 
 if (stagingRepository != null) {

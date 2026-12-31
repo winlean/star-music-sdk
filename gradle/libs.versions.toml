@@ -7,7 +7,7 @@ kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.11.0"
 androidCompileSdk = "37"
 androidMinSdk = "30"
-level = "0.1.0-alpha.1"
+level = "0.1.0-alpha.2"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
